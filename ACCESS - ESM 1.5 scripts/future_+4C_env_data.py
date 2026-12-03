@@ -14,61 +14,45 @@ catalog = intake.cat.access_nri
 esm_datastore = catalog.search(name="cmip6_fs38").to_source()
 
 sst_filtered = esm_datastore.search(realm="ocean", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "tos", frequency = "mon", time_range = ["201501-210012"])
-
 chl0_filtered = esm_datastore.search(realm="ocnBgchem", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "chl", frequency = "mon", time_range = ["206501-207412"])
 chl1_filtered = esm_datastore.search(realm="ocnBgchem", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "chl", frequency = "mon", time_range = ["207501-208412"])
-
 u0_filtered = esm_datastore.search(realm="ocean", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "uo", frequency = "mon", time_range = ["206501-207412"])
 u1_filtered = esm_datastore.search(realm="ocean", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "uo", frequency = "mon", time_range = ["207501-208412"])
-
 v0_filtered = esm_datastore.search(realm="ocean", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "vo", frequency = "mon", time_range = ["206501-207412"])
 v1_filtered = esm_datastore.search(realm="ocean", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "vo", frequency = "mon", time_range = ["207501-208412"])
-
 talkos0_filtered = esm_datastore.search(realm="ocnBgchem", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "talk*", frequency = "mon", time_range = ["206501-207412"])
 talkos1_filtered = esm_datastore.search(realm="ocnBgchem", source_id = "ACCESS-ESM1-5", experiment_id = "ssp585", file_type = "f", variable_id = "talk*", frequency = "mon", time_range = ["207501-208412"])
 
 #load the dataset
 sst_dict = sst_filtered.to_dataset_dict()
-
 chl0_dict = chl0_filtered.to_dataset_dict()
 chl1_dict = chl1_filtered.to_dataset_dict()
-
 u0_dict = u0_filtered.to_dataset_dict()
 u1_dict = u1_filtered.to_dataset_dict()
-
 v0_dict = v0_filtered.to_dataset_dict()
 v1_dict = v1_filtered.to_dataset_dict()
-
 talkos0_dict = talkos0_filtered.to_dataset_dict()
 talkos1_dict = talkos1_filtered.to_dataset_dict()
 
 #combining datasets from all runs
 sst_combined = xr.concat(sst_dict.values(), dim="datasets")
-
 chl0_combined = xr.concat(chl0_dict.values(), dim="datasets")
 chl1_combined = xr.concat(chl1_dict.values(), dim="datasets")
-
 u0_combined = xr.concat(u0_dict.values(), dim="datasets")
 u1_combined = xr.concat(u1_dict.values(), dim="datasets")
-
 v0_combined = xr.concat(v0_dict.values(), dim="datasets")
 v1_combined = xr.concat(v1_dict.values(), dim="datasets")
-
 talkos0_combined = xr.concat(talkos0_dict.values(), dim="datasets")
 talkos1_combined = xr.concat(talkos1_dict.values(), dim="datasets")
 
 #taking the mean of combined datasets
 sst_ds = sst_combined.mean(dim="datasets")
-
 chl0_ds = chl0_combined.mean(dim="datasets")
 chl1_ds = chl1_combined.mean(dim="datasets")
-
 u0_ds = u0_combined.mean(dim="datasets")
 u1_ds = u1_combined.mean(dim="datasets")
-
 v0_ds = v0_combined.mean(dim="datasets")
 v1_ds = v1_combined.mean(dim="datasets")
-
 talkos0_ds = talkos0_combined.mean(dim="datasets")
 talkos1_ds = talkos1_combined.mean(dim="datasets")
 
@@ -94,16 +78,12 @@ def process_dataset(ds, coord):
 
 #process the ncfiles
 pr_sst = process_dataset(wrapper(sst_ds), 'x')
-
 pr_chl0 = process_dataset(wrapper(chl0_ds), 'x')
 pr_chl1 = process_dataset(wrapper(chl1_ds), 'x')
-
 pr_u0 = process_dataset(wrapper(u0_ds), 'x')
 pr_u1 = process_dataset(wrapper(u1_ds), 'x')
-
 pr_v0 = process_dataset(wrapper(v0_ds), 'x')
 pr_v1 = process_dataset(wrapper(v1_ds), 'x')
-
 pr_talkos0 = process_dataset(wrapper(talkos0_ds), 'x')
 pr_talkos1 = process_dataset(wrapper(talkos1_ds), 'x')
 
@@ -113,16 +93,12 @@ new_lat = np.arange(-90, 90, 1)
 
 # Interpolate onto the new grid
 sst_interp = pr_sst.interp(x = new_lon, y = new_lat, method = 'linear')
-
 chl0_interp = pr_chl0.interp(x = new_lon, y = new_lat, method = 'linear')
 chl1_interp = pr_chl1.interp(x = new_lon, y = new_lat, method = 'linear')
-
 u0_interp = pr_u0.interp(x = new_lon, y = new_lat, method = 'linear')
 u1_interp = pr_u1.interp(x = new_lon, y = new_lat, method = 'linear')
-
 v0_interp = pr_v0.interp(x = new_lon, y = new_lat, method = 'linear')
 v1_interp = pr_v1.interp(x = new_lon, y = new_lat, method = 'linear')
-
 talkos0_interp = pr_talkos0.interp(x = new_lon, y = new_lat, method = 'linear')
 talkos1_interp = pr_talkos1.interp(x = new_lon, y = new_lat, method = 'linear')
 
@@ -134,28 +110,20 @@ lat_max = -42
 
 # Crop the ncfiles
 cr_sst = sst_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
-
 cr_chl0 = chl0_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
 cr_chl1 = chl1_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
-
 cr_u0 = u0_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
 cr_u1 = u1_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
-
 cr_v0 = v0_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
 cr_v1 = v1_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
-
 cr_talkos0 = talkos0_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
 cr_talkos1 = talkos1_interp.sel(x=slice(lon_min, lon_max), y=slice(lat_min, lat_max))
-
 cr_chl0 = cr_chl0.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
 cr_chl1 = cr_chl1.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
-
 cr_u0 = cr_u0.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
 cr_u1 = cr_u1.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
-
 cr_v0 = cr_v0.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
 cr_v1 = cr_v1.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
-
 cr_talkos0 = cr_talkos0.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
 cr_talkos1 = cr_talkos1.sel(lev = ['5.0', '15.0']).mean(dim = "lev")
 
@@ -165,16 +133,12 @@ new_lat1 = np.arange(-70, -42, 0.25)
 
 # Interpolate onto the new grid
 sst = cr_sst.interp(x = new_lon1, y = new_lat1, method = 'linear')
-
 chl0 = cr_chl0.interp(x = new_lon1, y = new_lat1, method = 'linear')
 chl1 = cr_chl1.interp(x = new_lon1, y = new_lat1, method = 'linear')
-
 u0 = cr_u0.interp(x = new_lon1, y = new_lat1, method = 'linear')
 u1 = cr_u1.interp(x = new_lon1, y = new_lat1, method = 'linear')
-
 v0 = cr_v0.interp(x = new_lon1, y = new_lat1, method = 'linear')
 v1 = cr_v1.interp(x = new_lon1, y = new_lat1, method = 'linear')
-
 talkos0 = cr_talkos0.interp(x = new_lon1, y = new_lat1, method = 'linear')
 talkos1 = cr_talkos1.interp(x = new_lon1, y = new_lat1, method = 'linear')
 
