@@ -1126,8 +1126,453 @@ ggplot(df_beta_long, aes(x = Covariate, y = Species, fill = Beta)) +
 
 dev.off()
 
+# Figure 7: environmental variables spatial plot
+world_sf <- ne_countries(scale = "medium", returnclass = "sf")
+world_sp <- as(world_sf, "Spatial")
+extent_crop <- extent(60, 160, -70, -42)
+world_crop <- crop(world_sp, extent_crop)
+
+full <- readRDS("full_stack.rds")
+ssp585_40<- readRDS("ssp585_40.rds")
+ssp585_80<- readRDS("ssp585_80.rds")
+
+# southern ocean fronts
+library("orsifronts")
+data("orsifronts")
+
+labels <- c("saf", "pf", "saccf", "sbdy")
+orsi_sub <- orsifronts[orsifronts@data$front %in% labels, ]
+
+ltys <- c(1, 2, 3, 4) 
+
+cols <- rep("black", length(labels))
+
+# Extract only SST
+r_sst <- c(full$sst, ssp585_40$sst, ssp585_80$sst)
+names(r_sst) <- c("sst1", "sst2", "sst3")
+
+diff2 <- r_sst$sst2 - r_sst$sst1
+diff4 <- r_sst$sst3 - r_sst$sst1
+
+pal <- rev(paletteer_c("grDevices::Spectral", 1000))
+nlev = 1000
+my.at <- seq(from = -2,
+             to = 20,length.out = nlev)
+
+# Define your limits
+neg_limit <- -1
+pos_limit <- 4
+nlev <- 1000
+
+# Number of colors below and above zero, proportional to range
+n_neg <- round(nlev * abs(neg_limit) / (abs(neg_limit) + pos_limit))
+n_pos <- nlev - n_neg
+
+# Create palettes separately for negative and positive sides
+pal_neg <- colorRampPalette(c("#8e0152", "#c51b7d", "#de77ae", "#f1b6da", "#fde0ef", "#f7f7f7"))(n_neg)
+pal_pos <- colorRampPalette(c("#f7f7f7", "#e6f5d0", "#b8e186", "#7fbc41", "#4d9221", "#276419"))(n_pos)
+
+# Combine into one palette
+pal2 <- c(pal_neg, pal_pos)
+
+# Breaks aligned so 0 is exactly at midpoint colour
+my.at2 <- seq(from = neg_limit, to = pos_limit, length.out = length(pal2))
+
+p1 <- levelplot(r_sst$sst1,
+                 col.regions = pal,
+                 at = my.at,
+                 margin = FALSE,
+                 main = list(label = "Mean (2000 - 2014)", font = 1, cex = 1, x = 0.65),
+                 scales = list(x = list(draw = FALSE),  
+                               y = list(draw = TRUE)),
+                key = list(
+                  space = "left",
+                  lines = list(
+                    col = c("transparent", cols),     # first "line" invisible
+                    lty = c(1, ltys),
+                    lwd = c(0, rep(1.5, length(labels)))
+                  ),
+                  text = list(
+                    c("Fronts", "SAF", "PF", "SACCF", "SBDY"),
+                    cex = c(1, rep(0.75, length(labels)))
+                  ),
+                  padding.text = 2,
+                  between = 1
+                ),
+                xlab = NULL,
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 2)
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
 
 
+p2 <- levelplot(c(diff2, diff4),
+                col.regions = pal2,
+                at = my.at2,
+                layout = c(2,1),
+                scales = list(x = list(draw = FALSE),  
+                              y = list(draw = FALSE)),
+                xlab = NULL,
+                ylab = NULL,
+                margin = FALSE,
+                names.attr = c("", ""),  # empty names for 2 panels
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 0),
+                  par.strip.text = list(cex = 1)  # controls size
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+
+tiff("sst.tiff",
+     width = 30,
+     height = 6,
+     units = "cm",
+     res = 600,
+     compression = "lzw")
+
+grid.arrange(p1, p2, ncol = 2, widths = c(0.85,1))
+dev.off()
+
+# Extract only chl
+r_chl <- c(full$chl, ssp585_40$chl, ssp585_80$chl)
+names(r_chl) <- c("chl1", "chl2", "chl3")
+
+pal <- rev(paletteer_c("grDevices::Spectral", 1000))
+nlev = 1000
+my.at <- seq(from = 1.513535e-08,
+             to = 5.424882e-07,length.out = nlev)
+
+diff2 <- r_chl$chl2 - r_chl$chl1
+diff4 <- r_chl$chl3 - r_chl$chl1
+
+# Define your limits
+neg_limit <- -7.988926e-08
+pos_limit <- 7.284440e-08
+nlev <- 1000
+
+# Number of colors below and above zero, proportional to range
+n_neg <- round(nlev * abs(neg_limit) / (abs(neg_limit) + pos_limit))
+n_pos <- nlev - n_neg
+
+# Create palettes separately for negative and positive sides
+pal_neg <- colorRampPalette(c("#8e0152", "#c51b7d", "#de77ae", "#f1b6da", "#fde0ef", "#f7f7f7"))(n_neg)
+pal_pos <- colorRampPalette(c("#f7f7f7", "#e6f5d0", "#b8e186", "#7fbc41", "#4d9221", "#276419"))(n_pos)
+
+# Combine into one palette
+pal2 <- c(pal_neg, pal_pos)
+
+# Breaks aligned so 0 is exactly at midpoint colour
+my.at2 <- seq(from = neg_limit, to = pos_limit, length.out = length(pal2))
+
+p1 <- levelplot(r_chl$chl1,
+                col.regions = pal,
+                at = my.at,
+                margin = FALSE,
+                main = list(label = "Mean (2000 - 2014)", font = 1, cex = 1, x = 0.65),
+                scales = list(x = list(draw = FALSE),  
+                              y = list(draw = TRUE)),
+                key = list(
+                  space = "left",
+                  lines = list(
+                    col = c("transparent", cols),     # first "line" invisible
+                    lty = c(1, ltys),
+                    lwd = c(0, rep(1.5, length(labels)))
+                  ),
+                  text = list(
+                    c("Fronts", "SAF", "PF", "SACCF", "SBDY"),
+                    cex = c(1, rep(0.75, length(labels)))
+                  ),
+                  padding.text = 2,
+                  between = 1
+                ),
+                xlab = NULL,
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 2)
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+p2 <- levelplot(c(diff2, diff4),
+                col.regions = pal2,
+                at = my.at2,
+                layout = c(2,1),
+                scales = list(x = list(draw = FALSE),  
+                              y = list(draw = FALSE)),
+                xlab = NULL,
+                ylab = NULL,
+                margin = FALSE,
+                names.attr = c("", ""),  # empty names for 2 panels
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 0),
+                  par.strip.text = list(cex = 1)  # controls size
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+
+tiff("chl.tiff",
+     width = 30,
+     height = 6,
+     units = "cm",
+     res = 600,
+     compression = "lzw")
+
+grid.arrange(p1, p2, ncol = 2, widths = c(0.85,1))
+dev.off()
+
+# Extract only curr
+r_curr <- c(full$curr, ssp585_40$curr, ssp585_80$curr)
+names(r_curr) <- c("curr1", "curr2", "curr3")
+
+pal <- rev(paletteer_c("grDevices::Spectral", 1000))
+nlev = 1000
+my.at <- seq(from = 0.006507826,
+             to = 0.377678365 ,length.out = nlev)
+
+diff2 <- r_curr$curr2 - r_curr$curr1
+diff4 <- r_curr$curr3 - r_curr$curr1
+
+# Define your limits
+neg_limit <- -0.05594383
+pos_limit <- 0.05781026 
+nlev <- 1000
+
+# Number of colors below and above zero, proportional to range
+n_neg <- round(nlev * abs(neg_limit) / (abs(neg_limit) + pos_limit))
+n_pos <- nlev - n_neg
+
+# Create palettes separately for negative and positive sides
+pal_neg <- colorRampPalette(c("#8e0152", "#c51b7d", "#de77ae", "#f1b6da", "#fde0ef", "#f7f7f7"))(n_neg)
+pal_pos <- colorRampPalette(c("#f7f7f7", "#e6f5d0", "#b8e186", "#7fbc41", "#4d9221", "#276419"))(n_pos)
+
+# Combine into one palette
+pal2 <- c(pal_neg, pal_pos)
+
+# Breaks aligned so 0 is exactly at midpoint colour
+my.at2 <- seq(from = neg_limit, to = pos_limit, length.out = length(pal2))
+
+p1 <- levelplot(r_curr$curr1,
+                col.regions = pal,
+                at = my.at,
+                margin = FALSE,
+                main = list(label = "Mean (2000 - 2014)", font = 1, cex = 1, x = 0.65),
+                scales = list(x = list(draw = FALSE),  
+                              y = list(draw = TRUE)),
+                key = list(
+                  space = "left",
+                  lines = list(
+                    col = c("transparent", cols),     # first "line" invisible
+                    lty = c(1, ltys),
+                    lwd = c(0, rep(1.5, length(labels)))
+                  ),
+                  text = list(
+                    c("Fronts", "SAF", "PF", "SACCF", "SBDY"),
+                    cex = c(1, rep(0.75, length(labels)))
+                  ),
+                  padding.text = 2,
+                  between = 1
+                ),
+                xlab = NULL,
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 2)
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+
+p2 <- levelplot(c(diff2, diff4),
+                col.regions = pal2,
+                at = my.at2,
+                layout = c(2,1),
+                scales = list(x = list(draw = FALSE),  
+                              y = list(draw = FALSE)),
+                xlab = NULL,
+                ylab = NULL,
+                margin = FALSE,
+                names.attr = c("", ""),  # empty names for 2 panels
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 0),
+                  par.strip.text = list(cex = 1)  # controls size
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+
+tiff("curr.tiff",
+     width = 30,
+     height = 6,
+     units = "cm",
+     res = 600,
+     compression = "lzw")
+
+grid.arrange(p1, p2, ncol = 2, widths = c(0.85,1))
+dev.off()
+
+# Extract only talkos
+r_talkos <- c(full$talkos, ssp585_40$talkos, ssp585_80$talkos)
+names(r_talkos) <- c("r_talkos1", "r_talkos2", "r_talkos3")
+
+pal <- rev(paletteer_c("grDevices::Spectral", 1000))
+nlev = 1000
+my.at <- seq(from = 2.240504 ,
+             to = 2.353399 ,length.out = nlev)
+
+diff2 <- r_talkos$r_talkos2 - r_talkos$r_talkos1
+diff4 <- r_talkos$r_talkos3 - r_talkos$r_talkos1
+
+# Define your limits
+neg_limit <- -0.04025946  
+pos_limit <- 0.04 #0.01208703
+nlev <- 1000
+
+# Number of colors below and above zero, proportional to range
+n_neg <- round(nlev * abs(neg_limit) / (abs(neg_limit) + pos_limit))
+n_pos <- nlev - n_neg
+
+# Create palettes separately for negative and positive sides
+pal_neg <- colorRampPalette(c("#8e0152", "#c51b7d", "#de77ae", "#f1b6da", "#fde0ef", "#f7f7f7"))(n_neg)
+pal_pos <- colorRampPalette(c("#f7f7f7", "#e6f5d0", "#b8e186", "#7fbc41", "#4d9221", "#276419"))(n_pos)
+
+# Combine into one palette
+pal2 <- c(pal_neg, pal_pos)
+
+# Breaks aligned so 0 is exactly at midpoint colour
+my.at2 <- seq(from = neg_limit, to = pos_limit, length.out = length(pal2))
+
+p1 <- levelplot(r_talkos$r_talkos1,
+                col.regions = pal,
+                at = my.at,
+                margin = FALSE,
+                main = list(label = "Mean (2000 - 2014)", font = 1, cex = 1, x = 0.65),
+                scales = list(x = list(draw = TRUE),  
+                              y = list(draw = TRUE)),
+                key = list(
+                  space = "left",
+                  lines = list(
+                    col = c("transparent", cols),     # first "line" invisible
+                    lty = c(1, ltys),
+                    lwd = c(0, rep(1.5, length(labels)))
+                  ),
+                  text = list(
+                    c("Fronts", "SAF", "PF", "SACCF", "SBDY"),
+                    cex = c(1, rep(0.75, length(labels)))
+                  ),
+                  padding.text = 2,
+                  between = 1
+                ),
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 2)
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+p2 <- levelplot(c(diff2, diff4),
+                col.regions = pal2,
+                at = my.at2,
+                layout = c(2,1),
+                scales = list(x = list(draw = TRUE),  
+                              y = list(draw = FALSE)),
+                ylab = NULL,
+                margin = FALSE,
+                names.attr = c("", ""),  # empty names for 2 panels
+                par.settings = list(
+                  strip.background = list(col = "transparent"),
+                  strip.border = list(col = "transparent"),
+                  layout.heights = list(strip = 0),
+                  par.strip.text = list(cex = 1)  # controls size
+                )) +
+  latticeExtra::layer(sp.polygons(world_crop, fill = "gray90", col = "black")) +
+  latticeExtra::layer({
+    for (i in seq_along(orsi_sub@lines)) {
+      lty_i <- ltys[(i - 1) %% length(ltys) + 1]
+      for (j in seq_along(orsi_sub@lines[[i]]@Lines)) {
+        coords <- orsi_sub@lines[[i]]@Lines[[j]]@coords
+        panel.lines(coords[, 1], coords[, 2], col = "black", lwd = 1, lty = lty_i)
+      }
+    }
+  })
+
+tiff("talkos.tiff",
+     width = 30,
+     height = 6,
+     units = "cm",
+     res = 600,
+     compression = "lzw")
+
+grid.arrange(p1, p2, ncol = 2, widths = c(0.85,1))
+dev.off()
 
 
 
