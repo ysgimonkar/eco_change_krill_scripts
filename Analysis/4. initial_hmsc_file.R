@@ -4,7 +4,6 @@ library(dplyr)
 library(ggplot2)
 library(lubridate)
 library(devtools)
-# install_github("hmsc-r/HMSC", dependencies = TRUE)
 library(Hmsc)
 library(jsonify)
 library(caret)
@@ -13,46 +12,18 @@ library(corrplot)
 set.seed(69)
 ##################### Data wrangling for HMSC #################
 options(scipen = 999)
-load("data_pp_hmsc.RData")
-
-S = krill[,c(9, 6:7)] #id/lon/lat
-X = krill[,c(10:16)] #sst/chl/curr/talkos/dn/dsp/dst
-Y = krill[,17:32] #sps
-
-Y = as.matrix(Y)
-
-XFormula <- ~ sst + chl + poly(curr, degree = 2, raw = TRUE) + talkos +  dn + poly(dsp, degree = 2, raw = TRUE) + dst 
-
-# Loading libraries
-library(tidyverse)
-library(dplyr)
-library(ggplot2)
-library(lubridate)
-library(devtools)
-# install_github("hmsc-r/HMSC", dependencies = TRUE)
-library(Hmsc)
-library(jsonify)
-library(caret)
-library(corrplot)
-
-set.seed(69)
-
-##################### Data wrangling for HMSC #################
-options(scipen = 999)
-
 load("data_pp_hmsc.RData")
 
 # assign variables
 S = krill[,c(9, 6:7)] #id/lon/lat
-X = krill[,c(10:16)] #sst/chl/curr/talkos/log_mld/dn/dsp/dst
+X = krill[,c(10:16)] #sst/chl/curr/talkos/dn/dsp/dst
 Y = krill[,17:32] #sps
 
 # convert Y to a matrix
 Y = as.matrix(Y)
 
 # defining hmsc formula
-XFormula <- ~ sst + chl + poly(curr, degree = 2, raw = TRUE) + 
-  talkos +  dn + poly(dsp, degree = 2, raw = TRUE) + dst 
+XFormula <- ~ sst + chl + poly(curr, degree = 2, raw = TRUE) + talkos +  dn + poly(dsp, degree = 2, raw = TRUE) + dst 
 
 # study design
 sdes <- data.frame(sample = as.factor(1:length(S$lon)))
